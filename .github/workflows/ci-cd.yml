@@ -1,0 +1,223 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # 1. Aşama: Kod Kalitesi, Biçimlendirme ve Tip Kontrolü
+  quality:
+    name: Kod Kalitesi & Tip Kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 kur (NPM önbelleği ile)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: ESLint statik kod analizi
+        run: npm run lint
+
+      - name: Prettier biçimlendirme kontrolü
+        run: npm run format:check
+
+      - name: TypeScript tip kontrolü
+        run: npm run typecheck
+
+      - name: İş özetini yaz
+        run: |
+          echo "### Kod Kalitesi Kontrolü Başarılı" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **ESLint:** Geçti" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Prettier:** Geçti" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **TypeScript (\`tsc --noEmit\`):** Geçti" >> "$GITHUB_STEP_SUMMARY"
+
+  # 2. Aşama: Matris Stratejisi ile Otomatik Testler
+  test:
+    name: Otomatik Testler (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js ${{ matrix.node-version }} kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: Vitest birim ve bileşen testlerini (Coverage ile) çalıştır
+        run: npm run test:coverage
+
+      - name: Kod kapsama raporunu Artifact olarak yükle
+        if: matrix.node-version == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-coverage-report
+          path: coverage/
+          retention-days: 14
+
+      - name: Test özetini yaz
+        run: |
+          echo "### Test Sonuçları (Node.js ${{ matrix.node-version }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tüm birim ve bileşen testleri başarıyla geçti." >> "$GITHUB_STEP_SUMMARY"
+
+  # 3. Aşama: Bağımlılık Güvenlik Taraması
+  security:
+    name: Güvenlik Taraması (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Yüksek ve kritik zafiyetleri tara
+        run: npm audit --audit-level=high
+
+      - name: Güvenlik özetini yaz
+        run: |
+          echo "### Güvenlik Taraması Başarılı" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`npm audit --audit-level=high\` sonucunda yüksek veya kritik açık bulunmadı." >> "$GITHUB_STEP_SUMMARY"
+
+  # 4. Aşama: Üretim Derlemesi ve CI Meta Veri Enjeksiyonu
+  build:
+    name: Üretim Derlemesi (Build)
+    needs: [quality, test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: Derleme meta verilerini hazırla
+        run: |
+          echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "BUILD_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
+
+      - name: Üretim paketini derle
+        env:
+          VITE_APP_VERSION: ${{ env.APP_VERSION }}
+          VITE_COMMIT_SHA: ${{ github.sha }}
+          VITE_BUILD_NUMBER: ${{ github.run_number }}
+          VITE_BRANCH: ${{ github.ref_name }}
+          VITE_BUILD_TIME: ${{ env.BUILD_TIME }}
+          VITE_DEPLOY_ENV: GitHub Pages (Production)
+          VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: npm run build
+
+      - name: Derleme çıktısını Artifact olarak sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-production-bundle
+          path: dist/
+          retention-days: 14
+
+      - name: GitHub Pages dağıtım paketini hazırla
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # 5. Aşama: Docker Konteyner Derleme ve Sağlık Doğrulaması
+  docker-verify:
+    name: Docker Konteyner Doğrulaması
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Multi-stage Docker imajını oluştur
+        run: |
+          docker build \
+            --build-arg VITE_COMMIT_SHA="${{ github.sha }}" \
+            --build-arg VITE_BUILD_NUMBER="${{ github.run_number }}" \
+            --build-arg VITE_BRANCH="${{ github.ref_name }}" \
+            --build-arg VITE_BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+            -t bulut-gorev:ci .
+
+      - name: Konteyneri başlat ve HTTP Smoke Test uygula
+        run: |
+          docker run -d --name app-smoke-test -p 8080:80 bulut-gorev:ci
+          sleep 2
+          echo "Health uç noktası kontrol ediliyor..."
+          HEALTH_RES=$(curl -fsS http://localhost:8080/health)
+          echo "Yanıt: $HEALTH_RES"
+          echo "$HEALTH_RES" | grep -q '"status":"ok"'
+          echo "Ana sayfa kontrol ediliyor..."
+          curl -fsS http://localhost:8080/ | grep -q "BulutGörev"
+          IMAGE_SIZE=$(docker images bulut-gorev:ci --format "{{.Size}}")
+          {
+            echo "### Docker Konteyner Doğrulaması Başarılı"
+            echo "- **İmaj:** \`bulut-gorev:ci\` (Nginx Alpine Multi-stage)"
+            echo "- **İmaj Boyutu:** \`$IMAGE_SIZE\`"
+            echo "- **Health Check (\`/health\`):** \`$HEALTH_RES\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test konteynerini temizle
+        if: always()
+        run: docker rm -f app-smoke-test || true
+
+  # 6. Aşama: Sürekli Dağıtım (CD) — GitHub Pages
+  deploy:
+    name: Canlı Dağıtım (GitHub Pages)
+    needs: [build, docker-verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages ortamına dağıt
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Dağıtım özetini yaz
+        run: |
+          {
+            echo "### Canlı Dağıtım Tamamlandı"
+            echo "| Alan | Değer |"
+            echo "| --- | --- |"
+            echo "| **Canlı Adres** | ${{ steps.deployment.outputs.page_url }} |"
+            echo "| **Commit** | \`${{ github.sha }}\` |"
+            echo "| **Pipeline Run** | \`#${{ github.run_number }}\` |"
+            echo "| **Dal (Branch)** | \`${{ github.ref_name }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
