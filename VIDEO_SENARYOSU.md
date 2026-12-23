@@ -1,86 +1,78 @@
-# Video Sunum & Canlı Demo Senaryosu (Serdar Özen)
+# Video Sunum & Konuşma Metni — Serdar Özen (~6 Dakika)
 
-Bu rehber, **"GitHub Actions ile CI/CD"** ödev videosunu **6-8 dakika** içinde akıcı, teknik olarak güçlü ve hocayı etkileyecek şekilde çekmen için hazırlandı.
+Bu senaryo, dersteki örnek sunum videosuyla **birebir aynı akış ve profesyonellikte** (4 slaytlık HTML sunum + canlı uygulama ve GitHub Actions demosu) hazırlandı.
 
 ---
 
 ## Kayıt Öncesi 1 Dakikalık Hazırlık
 
-Tarayıcıda şu 3 sekmeyi önceden aç:
-1. **GitHub Deposu:** `https://github.com/serdarozn/github-actions-cicd-demo`
-2. **GitHub Actions Sekmesi:** `https://github.com/serdarozn/github-actions-cicd-demo/actions`
-3. **Canlı Uygulama (GitHub Pages):** `https://serdarozn.github.io/github-actions-cicd-demo/`
-
-Editörde (VS Code / IDE) açık olsun:
-- `.github/workflows/ci-cd.yml`
-- `src/App.tsx`
-- Terminal (`c:\Users\Serdar\Desktop\bulut_odev`)
+Tarayıcıda şu 4 sekmeyi yan yana aç (kameranı sol alt köşeye alabilirsin — slaytların alt boşluğu kamerana göre ayarlandı):
+1. **Sunum:** `c:\Users\Serdar\Desktop\bulut_odev\sunum.html` (dosyaya çift tıklayıp Chrome'da aç, **Tam Ekran** yapabilirsin)
+2. **GitHub Deposu:** `https://github.com/serdarozn/github-actions-cicd-demo`
+3. **GitHub Actions Sekmesi:** `https://github.com/serdarozn/github-actions-cicd-demo/actions`
+4. **Canlı Uygulama (GitHub Pages):** `https://serdarozn.github.io/github-actions-cicd-demo/`
 
 ---
 
-## Dakika Dakika Video Akışı
+## BÖLÜM 1: Sunum (`sunum.html`) — ~1 Dakika 45 Saniye
 
-### 1. Giriş ve Konu Tanıtımı (~45 sn)
-- Kendini tanıt: *"Merhaba hocam, ben Serdar Özen. Bulut Bilişim dersi kapsamında GitHub Actions ile CI/CD projemi anlatacağım."*
-- Kısaca **CI (Sürekli Entegrasyon)** ve **CD (Sürekli Dağıtım)** nedir açıkla:
-  - **CI:** Kod her gönderildiğinde otomatik lint, tip kontrolü, birim testleri, güvenlik taraması ve derlemenin bulut ortamında çalışması.
-  - **CD:** Tüm kalite kapılarını geçen uygulamanın insan müdahalesi olmadan canlı ortama dağıtılması.
+### Slayt 1 — Tanım ve Kurulum (~25 sn)
+> "Merhaba hocam, ben Serdar Özen. Bulut Bilişim dersi kapsamındaki projem **GitHub Actions ile CI/CD**.
+>
+> GitHub Actions, kod depomuzun doğrudan içine gömülü, olay güdümlü bir bulut otomasyon platformudur. Kendi bilgisayarımıza hiçbir CI sunucusu kurmadan, her `git push` veya `Pull Request` işleminde GitHub bulutunda hazır Linux, Windows veya macOS sanal makineleri yani runner'lar ayağa kalkar. `.github/workflows` altındaki YAML dosyalarıyla kod analizi, otomatik testler, güvenlik taraması ve sürekli dağıtım süreçleri sıfır manuel müdahale ile yürütülür."
 
-### 2. Canlı Uygulamayı Göster (~1 dk)
-- **Canlı Uygulama** sekmesine geç (`https://serdarozn.github.io/github-actions-cicd-demo/`).
-- Üstteki **CI/CD Telemetri Çubuğunu** özellikle göster:
-  - *"Buradaki Sürüm, Commit SHA, Pipeline Run numarası ve derleme zamanı manuel yazılmadı; GitHub Actions derleme sırasında otomatik enjekte etti."*
-- Bir görev ekle, tamamla olarak işaretle (uygulamanın gerçekten çalıştığını göster).
-- **"CI/CD Pipeline Mimarisi"** sekmesine tıkla ve 6 aşamayı hızlıca gezerek mimariyi görsel olarak özetle.
+*(Sağ ok tuşuna bas → Slayt 2)*
 
-### 3. `.github/workflows/ci-cd.yml` Kod İncelemesi (~1.5 dk)
-- Editörde `.github/workflows/ci-cd.yml` dosyasını aç ve şu anahtar noktaları göster:
-  1. `on:` (`push`, `pull_request`, `workflow_dispatch`)
-  2. `concurrency:` (PR'larda eski çalışmayı iptal edip `main` dağıtımını koruma)
-  3. Paralel çalışan ilk 3 iş: `quality`, `test` (**Matrix: Node 22 & 24**), `security` (`npm audit`)
-  4. `needs: [quality, test, security]` kalite kapısı ile `build` + Artifact yükleme
-  5. `docker-verify`: Bulut runner içinde `Dockerfile` ile Nginx konteynerinin derlenip `/health` smoke testinden geçmesi
-  6. `deploy`: Yalnızca `main` dalında `actions/deploy-pages@v4` ile canlı dağıtım
-- Kısaca ikinci iş akışı `.github/workflows/scheduled-health.yml` dosyasından da bahset (günlük `cron` + manuel canlı site sağlık kontrolü).
+### Slayt 2 — Ücretlendirme ve Sürümler (~30 sn)
+> "Ücretlendirme modeline baktığımızda; GitHub Actions açık kaynak yani **Public** depolarda tamamen **ücretsiz ve sınırsızdır**, kredi kartı gerektirmez. Özel yani **Private** depolarda ise bulut bilişimin kullandığın kadar öde modeli devrededir:
+>
+> Ücretsiz planda aylık **2.000 Linux dakikası** ve 500 MB depolama gelir. Pro ve Team planları kullanıcı başı aylık **4 dolar** olup 3.000 dakika sunar; ayrıca üniversite `.edu` e-postamızla **GitHub Student Developer Pack** üzerinden Pro sürümü tamamen ücretsiz kullanabiliyoruz. Kurumsal Enterprise planı ise 21 dolar karşılığında 50.000 dakika ve büyük runner'lar sağlar. Kota aşımında Linux dakikası sadece 0,006 dolardır; kendi sunucunuzu Self-Hosted Runner olarak bağlarsanız dakika ücreti alınmaz."
 
-### 4. Canlı Demo A — Hatalı Kodun CI Tarafından Engellenmesi (~1.5 dk) *(En etkileyici kısım!)*
-Hocaya CI'ın neden önemli olduğunu **canlı** kanıtla:
-1. Terminalde yeni bir dal aç:
-   ```powershell
-   git checkout -b demo/hatali-kod
-   ```
-2. `src/utils/taskLogic.ts` dosyasında `validateTaskTitle` içindeki `if (trimmed.length < 3)` satırını geçici olarak `if (trimmed.length < 99)` yap (veya `src/App.tsx`'te kullanılmayan bir değişken bırak).
-3. Commit edip pushla:
-   ```powershell
-   git add .
-   git commit -m "demo: kasitli test hatasi"
-   git push -u origin demo/hatali-kod
-   ```
-4. GitHub'da **Pull Request** aç (`demo/hatali-kod` -> `main`).
-5. **Actions / PR Checks** ekranını göster:
-   - `test` işinin kırmızı **X (Failed)** verdiğini, `build` ve `deploy` aşamalarının **hiç çalışmadığını (Skipped)** vurgula!
-   - *"Gördüğünüz gibi hatalı kod kalite kapısına takıldı ve canlı ortama çıkması engellendi."*
-6. Düzeltmek için `main` dalına dön (veya PR'da hatayı geri alıp commit atarak yeşile dönmesini göster):
-   ```powershell
-   git checkout main
-   ```
+*(Sağ ok tuşuna bas → Slayt 3)*
 
-### 5. Canlı Demo B — Başarılı Değişiklik ve Otomatik Canlı Dağıtım (CD) (~2 dk)
-1. `package.json` dosyasındaki `"version": "1.0.0"` değerini `"1.1.0"` yap (veya `src/App.tsx` içindeki alt başlığa `v1.1` gibi görünür bir güncelleme ekle).
-2. Terminalde gönder:
-   ```powershell
-   git add package.json
-   git commit -m "release: v1.1.0 canli dagitim demosu"
-   git push origin main
-   ```
-3. **GitHub Actions** sekmesine geç ve yeni başlayan **CI/CD Pipeline** çalışmasına tıkla:
-   - Görsel DAG grafiğinde önce `quality`, `test (22)`, `test (24)`, `security` işlerinin paralel koştuğunu,
-   - Ardından `build`, `docker-verify` ve en son `deploy` aşamasının yeşile döndüğünü göster.
-   - Sayfanın altındaki **Artifacts** (`test-coverage-report`, `dist-production-bundle`) ve **Job Summary** tablolarını göster.
-4. **Canlı Uygulama** sekmesine dönüp sayfayı yenile (`Ctrl + Shift + R`):
-   - **Sürümün `v1.1.0` olduğunu, Commit SHA ve Run numarasının güncellendiğini** göster!
-   - *"Tek bir `git push` komutu ile kodumuz test edildi, güvenlikten geçti, Docker konteynerinde doğrulandı ve canlı sunucuya otomatik olarak dağıtıldı."*
+### Slayt 3 — Rakip Analizi (~25 sn)
+> "Rakipleriyle karşılaştırdığımızda; **Jenkins** açık kaynaklı ve güçlüdür ancak kendi sunucunuza kurup 7/24 bakım ve güvenlik güncellemesini sizin yönetmeniz gerekir. **GitLab CI/CD** tek çatı altında çok güçlüdür ama kodunuz GitHub'daysa platform taşıması gerektirir. **CircleCI** ve **Azure Pipelines** ise ayrı hesap bağlantısı ve webhook ayarı ister. GitHub Actions'ın en büyük farkı, doğrudan kod deposuyla yerel çalışması ve **20 binden fazla hazır Action Marketplace** eklentisine sahip olmasıdır."
 
-### 6. Bonus & Kapanış (~30 sn)
-- Actions sekmesinde **"Zamanlanmış Sağlık & Güvenlik Kontrolü"** iş akışına girip **Run workflow** butonuna basarak manuel (`workflow_dispatch`) canlı sağlık raporunu gösterebilirsin.
-- Kapanış: *"İzlediğiniz için teşekkür ederim hocam."*
+*(Sağ ok tuşuna bas → Slayt 4)*
+
+### Slayt 4 — Mimari ve Canlı Demo Geçişi (~25 sn)
+> "Ben de bu proje kapsamında **BulutGörev** adını verdiğim React ve TypeScript tabanlı bir web uygulaması geliştirip buna **6 aşamalı gerçek bir CI/CD boru hattı** kurdum.
+>
+> Kod gönderildiğinde sırasıyla kod kalitesi ve güvenlik taraması, **Node.js 22 ve 24** üzerinde paralel matris testleri, üretim derlemesi, bulutta **Nginx Docker** konteyner sağlık doğrulaması ve son olarak yalnızca `main` dalı için **GitHub Pages** canlı dağıtımı otomatik çalışıyor. Ayrıca ikinci bir zamanlanmış `cron` iş akışı da her gün canlı sitenin sağlığını denetliyor. Şimdi bunu canlı olarak inceleyelim."
+
+---
+
+## BÖLÜM 2: Canlı Uygulama ve GitHub Actions İncelemesi — ~4 Dakika
+
+### Adım 1 — GitHub Deposu ve `.github/workflows` İncelemesi (~1 dk)
+*(GitHub Deposu sekmesine geç)*
+> "Şu an GitHub üzerindeki açık depomuzdayız. Gördüğünüz gibi üstte canlı **CI/CD Pipeline** ve **Zamanlanmış Sağlık Kontrolü** durum rozetlerimiz yeşil yani geçer durumda.
+>
+> `.github/workflows/ci-cd.yml` dosyasına girdiğimizde tüm boru hattının kod olarak tanımlandığını görüyoruz: `push`, `pull_request` ve manuel `workflow_dispatch` tetikleyicileri var. İlk 3 iş olan `quality`, `test` — burada **Node 22 ve 24 matris stratejisi** var — ve `security` paralel çalışıyor. `build` işi `needs` komutuyla bu üçü geçmeden asla çalışmıyor; yani bir **kalite kapısı** oluşturuyoruz. Devamında `docker-verify` işi bulut runner içinde `Dockerfile`'ı derleyip Nginx konteynerinin `/health` uç noktasına canlı istek atıyor. En sonda `deploy` işi sadece `main` dalı için uygulamayı GitHub Pages'e yayınlıyor."
+
+### Adım 2 — Kalite Kapısı Kanıtı (Hatalı PR'ın Engellenmesi) (~30 sn)
+*(GitHub Actions sekmesine veya Pull Requests sekmesine geç — kapalı/test edilmiş kırmızı PR örneğini göster)*
+> "CI'ın en kritik faydasını göstermek için bilerek test kuralını bozan bir Pull Request oluşturmuştum. Bakın burada `test` aşaması kırmızıya dönerek hatayı yakaladı; bu yüzden `build`, `docker-verify` ve `deploy` aşamaları hiç çalıştırılmadı. Hatalı kodun canlı ortama sızması tamamen engellenmiş oldu."
+
+### Adım 3 — Canlı Değişiklik ve Gerçek Zamanlı CI/CD Tetikleme (~1 dk 30 sn)
+*(GitHub Deposunda `package.json` dosyasını aç -> sağ üstteki kalem simgesine `Edit this file` tıkla -> `"version": "1.0.0"` satırını `"1.1.0"` yap -> `Commit changes` -> `Commit directly to the main branch` -> Commit!)*
+*(İstersen VS Code terminalden `git push` ile de yapabilirsin; tarayıcıdan direkt Commit yapmak kamerada hiç pencere değiştirmeden çok temiz görünür!)*
+
+> "Şimdi canlı olarak yeni bir sürüm yayınlayalım. `package.json` içindeki sürümü `1.0.0`'dan `1.1.0`'a güncelleyip `main` dalına commit atıyorum.
+>
+> Hemen **Actions** sekmesine geçiyoruz... Gördüğünüz gibi tek bir commit ile **CI/CD Pipeline** bulut runner'lar üzerinde otomatik tetiklendi! Grafiğe tıkladığımızda ilk aşamada Kod Kalitesi, Node 22 ve Node 24 Matris Testleri ile Güvenlik Taramasının paralel olarak başladığını görüyoruz."
+
+*(Pipeline çalışırken 15-20 sn boşlukta 2. iş akışını veya önceki çalışmanın Artifact + Job Summary raporlarını göster — tıpkı örnek videoda Replit menülerini gezdikleri gibi!)*
+> "Bu aşamalar bulutta çalışırken ikinci iş akışımız olan **Zamanlanmış Sağlık & Güvenlik Kontrolü**'ne bakalım: Bu iş akışı her gün sabah 09:00'da cron ile çalışıp canlı sitenin HTTP 200 döndüğünü ve yanıt süresini raporluyor; istersek buradan **Run workflow** diyerek manuel de tetikleyebiliyoruz."
+
+*(Ana CI/CD Pipeline çalışmasına geri dön — tüm kutular yeşile dönmüş olacak; dilersen kayıt sırasında beklerken 20 saniyelik yeri kesebilirsin)*
+> "Evet, tüm aşamalar başarıyla tamamlandı: ESLint, Prettier, TypeScript, iki farklı Node sürümünde 22 test, güvenlik taraması, Docker konteyner sağlık testi ve GitHub Pages canlı dağıtımı yeşile döndü. Sayfanın altında üretilen **test-coverage-report** ve **dist-production-bundle** artifact dosyaları ile Markdown özet tablolarını görebiliyoruz."
+
+### Adım 4 — Canlı Sitede Otomatik Güncellemeyi Doğrulama (~1 dk)
+*(Canlı Uygulama sekmesine geç: `https://serdarozn.github.io/github-actions-cicd-demo/` ve sayfayı yenile `Ctrl + Shift + R`)*
+
+> "Şimdi canlı uygulamamızı yeniliyoruz... Bakın üstteki **CI/CD Telemetri Çubuğu**'nda sürüm otomatik olarak **v1.1.0** oldu, yeni **Commit SHA**, **Run numarası** ve derleme zamanı güncellendi. Yani hiçbir sunucuya dosya yüklemeden, tek bir commit ile kodumuz test edilip canlı HTTPS ortamına aktarıldı.
+>
+> Uygulamayı da hızlıca deneyelim: Yeni bir görev ekleyelim — örneğin *'Bulut Bilişim videosunu hocaya gönder'* — ekleyip tamamlandı olarak işaretliyorum; üstteki istatistik ve ilerleme oranı anlık güncelleniyor. Ayrıca **CI/CD Pipeline Mimarisi** sekmesinde her aşamanın detayını ve YAML kodunu inceleyebiliyoruz.
+>
+> Bu şekilde kendi bilgisayarımıza hiçbir CI sunucusu kurmadan, GitHub Actions ile uçtan uca otomatik test, Docker doğrulaması ve canlı dağıtım sürecini kurmuş olduk. İzlediğiniz için teşekkür ederim hocam."
