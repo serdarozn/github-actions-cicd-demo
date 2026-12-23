@@ -62,7 +62,7 @@ export function validateTaskTitle(rawTitle: string): ValidationResult {
   if (trimmed.length === 0) {
     return { valid: false, error: 'Görev başlığı boş bırakılamaz.' };
   }
-  if (trimmed.length < 3) {
+  if (trimmed.length < 99) {
     return { valid: false, error: 'Görev başlığı en az 3 karakter olmalıdır.' };
   }
   if (trimmed.length > 120) {
